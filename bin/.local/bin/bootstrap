@@ -46,7 +46,7 @@ do_mise() {
 # ---- rustup toolchains ---------------------------------------------------
 do_rustup() {
     have rustup || { skip "rustup not installed — skipping toolchains"; return; }
-    if ! rustup toolchain list 2>/dev/null | grep -q '^stable'; then
+    if ! grep -q '^stable' < <(rustup toolchain list 2>/dev/null); then
         info "rustup: installing stable toolchain"
         if ! rustup toolchain install stable; then
             warn "rustup: failed to install stable toolchain"; return

@@ -47,7 +47,7 @@ $2" ;; *) ok "$1" ;; esac
 assert_eq() { if [[ "$2" == "$3" ]]; then ok "$1"; else bad "$1" "expected [$3], got [$2]"; fi; }
 # For shapes that padding makes brittle to match literally.
 assert_matches() {
-    if printf '%s' "$2" | grep -qE "$3"; then ok "$1"; else bad "$1" "expected to match: $3
+    if grep -qE "$3" <<<"$2"; then ok "$1"; else bad "$1" "expected to match: $3
 --- got ---
 $2"; fi
 }
@@ -97,7 +97,7 @@ PY3=$(command -v python3 2>/dev/null || :)
 
 # Defaults: every manager present and succeeding. Individual tests override.
 reset_stubs() {
-    rm -f "$STUB"/*
+    rm -f "${STUB:?}"/*
     $HAVE_TIMEOUT && ln -sf "$(command -v timeout || command -v gtimeout)" "$STUB/timeout"
     # The cask planner is python. /usr/bin/python3 on macOS is an xcrun shim that
     # needs TMPDIR, which `env -i` drops, so hand the stub PATH the real one.
@@ -236,7 +236,7 @@ if [[ -e "$TMP/sudo-called" ]]; then bad "--dry-run does not invoke sudo"; else 
 
 # --- guards ---------------------------------------------------------------
 reset_stubs
-rm -f "$STUB"/*   # nothing installed at all
+rm -f "${STUB:?}"/*   # nothing installed at all
 stub whoami 'echo tester'
 stub sudo 'exit 1'
 run -- --dry-run
@@ -503,7 +503,7 @@ else bad "the darwin askpass sits at a fixed path" "no $TMP/cache/bump/.sudo-ask
 
 # --- summary honesty -------------------------------------------------------
 reset_stubs
-rm -f "$STUB"/*
+rm -f "${STUB:?}"/*
 stub whoami 'echo tester'
 stub sudo 'exit 1'
 run --
@@ -944,7 +944,7 @@ assert_eq "old run logs are pruned to the last 20" \
 
 # A run where every step skipped records nothing, so it should not take a slot.
 reset_stubs
-rm -rf "$TMP/cache/bump"; rm -f "$STUB"/*; stub whoami 'echo tester'; stub sudo 'exit 1'
+rm -rf "$TMP/cache/bump"; rm -f "${STUB:?}"/*; stub whoami 'echo tester'; stub sudo 'exit 1'
 run --
 assert_eq "a run that logged nothing leaves no log dir behind" \
     "$(find "$TMP/cache/bump" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l | tr -d ' ')" "0"
@@ -1111,7 +1111,7 @@ assert_missing "the chart replaces the updated-names line" "$OUT" "updated  home
 # or the names, never both.
 reset_stubs
 run -- --only mise,npm
-if printf '%s' "$OUT" | grep -q '█'; then
+if grep -q '█' <<<"$OUT"; then
     assert_missing "a charted summary does not also list the names" "$OUT" "updated  mise"
 else
     assert_contains "an uncharted summary names them instead" "$OUT" "updated  mise, npm globals"

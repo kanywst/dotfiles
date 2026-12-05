@@ -831,7 +831,7 @@ drain_tty() {
         # separately. Bounded so a terminal that chatters cannot hold the run.
         local i
         for i in 1 2 3; do
-            dd bs=4096 count=1 </dev/tty 2>/dev/null | grep -q . || break
+            grep -q . < <(dd bs=4096 count=1 </dev/tty 2>/dev/null) || break
         done
         stty "$saved" </dev/tty 2>/dev/null
     fi
