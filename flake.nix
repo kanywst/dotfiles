@@ -160,7 +160,7 @@
             taps = [
               "anomalyco/tap"        # opencode
               "charmbracelet/tap"    # crush
-              "kanywst/tap"          # own tools: mcp-opa-authz, wtfi*, y509, brtc, ...
+              "kanywst/tap"          # own tools: mcp-opa-authz, wtfi*, y509, prpr, ...
               "ory/tap"              # ory cli
               "oven-sh/bun"          # bun
             ];
@@ -326,12 +326,8 @@
               "multipass"
               # third-party taps. All own tools; the ones above y509 were installed
               # and trusted by hand but never declared, so a fresh Mac lost them.
-              "kanywst/tap/brtc"
-              "kanywst/tap/chonk"
-              "kanywst/tap/howbad"
               "kanywst/tap/kwangmyong"
               "kanywst/tap/prpr"
-              "kanywst/tap/whosent"
               "kanywst/tap/y509"
             ];
             # App Store apps (needs `mas`, declared above). Declared in the `let`
