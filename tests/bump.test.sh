@@ -977,7 +977,7 @@ stub npm "{ [ -e \"$TMP/mise-done\" ] && echo AFTER-MISE || echo BEFORE-MISE; } 
 stub gh "[ -e \"$TMP/rustup-done\" ] && echo GH-WAITED || echo GH-FREE"
 stub uv "[ -e \"$TMP/mise-done\" ] && echo AFTER-MISE || echo BEFORE-MISE"
 rm -f "$TMP/rustup-done" "$TMP/mise-done"
-run -- --only rustup,cargo,mise,npm,gh,uv
+run BUMP_TIMEOUT=30 -- --only rustup,cargo,mise,npm,gh,uv   # a loaded machine must not time rustup out
 assert_contains "cargo starts after rustup finishes" "$(cat "$TMP"/cache/bump/*/cargo.log 2>/dev/null)" "AFTER-RUSTUP"
 assert_contains "npm starts after mise finishes" "$(cat "$TMP"/cache/bump/*/npm.log 2>/dev/null)" "AFTER-MISE"
 assert_contains "uv (a mise python can carry its venvs) waits for mise" "$(cat "$TMP"/cache/bump/*/uv.log 2>/dev/null)" "AFTER-MISE"
