@@ -45,6 +45,11 @@ check "stow's own error is shown" grep -q "not owned by stow" "$H/log"
 check "the files moved aside come back" has "$H/.zshrc" mine
 check "so do the ones behind a foreign link" has "$H/other/config" cfg
 
+fresh readonly; mkdir -p "$H/.config/ghostty"; echo mine >"$H/.zshrc"; echo cfg >"$H/.config/ghostty/config"; chmod a-w "$H/.config/ghostty"
+check "a file that cannot be moved fails the install" not_inst
+check "the ones already moved come back" has "$H/.zshrc" mine
+chmod u+w "$H/.config/ghostty"
+
 fresh trust; mkdir "$H/.homebrew"; echo A >"$H/.homebrew/trust.json"; inst
 rm "$H/.homebrew/trust.json"; echo B >"$H/.homebrew/trust.json"; inst
 check "an earlier trust-store backup survives" has "$H/.homebrew/trust.json.backup" A

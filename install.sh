@@ -78,6 +78,18 @@ backup_path() {
     printf '%s' "$bak"
 }
 
+# Put everything adopt_conflicts moved back where it was.
+restore_moved() {
+    local i
+    for i in "${!MOVED[@]}"; do
+        # A link stow made before failing: mv would follow it if it is a directory.
+        [[ -L "${MOVED[$i]}" ]] && rm "${MOVED[$i]}"
+        if [[ -e "${MOVED[$i]}" ]] || ! mv "${BACKUPS[$i]}" "${MOVED[$i]}"; then
+            err "could not restore ${MOVED[$i]} from ${BACKUPS[$i]}"
+        fi
+    done
+}
+
 # Move aside conflicting non-symlink files so stow can take over. Files stow
 # ignores are skipped: they never get linked, so moving $HOME's copy aside
 # would only displace it.
@@ -92,7 +104,7 @@ adopt_conflicts() {
         [[ -e "$target" || -L "$target" ]] || continue
         bak="$(backup_path "$target")"
         info "Backing up $target → $bak"
-        mv "$target" "$bak"
+        mv "$target" "$bak" || { restore_moved; err "nothing was linked"; exit 1; }
         MOVED+=("$target"); BACKUPS+=("$bak")
         # -type l too: catch any package file that is itself a symlink (plain
         # -type f skips those, leaving a real conflict at the target un-adopted).
@@ -160,20 +172,14 @@ case "$action" in
     link)
         require_stow
         # Before ensure_gitconfig, which may create it.
-        had_gitconfig=false; [[ -e "$HOME/.gitconfig" ]] && had_gitconfig=true
+        had_gitconfig=false; [[ -e "$HOME/.gitconfig" || -L "$HOME/.gitconfig" ]] && had_gitconfig=true
         ensure_gitconfig
         MOVED=(); BACKUPS=()
         for pkg in "${STOW_PACKAGES[@]}"; do
             adopt_conflicts "$pkg"
         done
         if ! stow "${stow_flags[@]}" --restow "${STOW_PACKAGES[@]}"; then
-            for i in "${!MOVED[@]}"; do
-                # A link stow made before failing: mv would follow it if it is a directory.
-                [[ -L "${MOVED[$i]}" ]] && rm "${MOVED[$i]}"
-                if [[ -e "${MOVED[$i]}" ]] || ! mv "${BACKUPS[$i]}" "${MOVED[$i]}"; then
-                    err "could not restore ${MOVED[$i]} from ${BACKUPS[$i]}"
-                fi
-            done
+            restore_moved
             err "stow failed; the files moved aside were put back"
             exit 1
         fi
