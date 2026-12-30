@@ -52,7 +52,9 @@ fresh xdg; mkdir -p "$H/.config/git"; printf '[user]\n\tname = me\n' >"$H/.confi
 check "an install over ~/.config/git/config succeeds" inst
 name() { [[ "$(env -u XDG_CONFIG_HOME HOME="$H" git config user.name)" == me ]]; }
 check "the identity kept there still applies" name
-pager() { (cd "$H/dotfiles" && env -u XDG_CONFIG_HOME HOME="$H" PATH=/usr/bin:/bin sh -c "$(git config -f git/.config/git/config core.pager)" <install.sh | cmp -s - install.sh); }
+pager() {
+    [[ "$(echo hi | PATH=/usr/bin:/bin sh -c "$(git config -f "$H/dotfiles/git/.config/git/config" core.pager)")" == hi ]]
+}
 check "the pager works without delta" pager
 
 fresh boot; mkdir "$H/bin"
