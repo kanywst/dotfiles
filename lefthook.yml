@@ -34,7 +34,7 @@ pre-commit:
       glob: "{flake.nix,homebrew/.config/homebrew/trust.json}"
       run: tests/trust-coverage.sh
     gitleaks:
-      run: gitleaks protect --staged --no-banner --redact
+      run: gitleaks git --pre-commit --staged --no-banner --redact
     kwangmyong:
       run: kwangmyong hook pre-commit
 
@@ -53,6 +53,10 @@ pre-push:
     actionlint:
       glob: ".github/workflows/*.{yml,yaml}"
       run: actionlint {push_files}
+    zizmor:
+      # Skipped until `darwin-rebuild switch` has installed it; CI runs it anyway.
+      glob: ".github/**/*.{yml,yaml}"
+      run: if command -v zizmor >/dev/null; then zizmor --offline .github; fi
     bump-tests:
       # ~15s. Pre-push rather than pre-commit: the suite forks a run of bump per
       # assertion, which is too slow to sit in front of every commit.
