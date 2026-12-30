@@ -41,12 +41,15 @@ check "its files are not renamed inside the repo" untouched
 fresh abort; mkdir -p "$H/.config" "$H/other"; ln -s "$H/other" "$H/.config/ghostty"; echo mine >"$H/.zshrc"; echo cfg >"$H/other/config"
 not_inst() { ! inst; }
 check "an unusable target fails the install" not_inst
+check "stow's own error is shown" grep -q "not owned by stow" "$H/log"
 check "the files moved aside come back" has "$H/.zshrc" mine
 check "so do the ones behind a foreign link" has "$H/other/config" cfg
 
 fresh trust; mkdir "$H/.homebrew"; echo A >"$H/.homebrew/trust.json"; inst
 rm "$H/.homebrew/trust.json"; echo B >"$H/.homebrew/trust.json"; inst
 check "an earlier trust-store backup survives" has "$H/.homebrew/trust.json.backup" A
+rm "$H/.homebrew/trust.json"; echo C >"$H/.homebrew/trust.json"; inst
+check "so does the second one" has "$H/.homebrew/trust.json.backup.1" B
 
 fresh xdg; mkdir -p "$H/.config/git"; printf '[user]\n\tname = me\n' >"$H/.config/git/config"
 check "an install over ~/.config/git/config succeeds" inst
@@ -56,6 +59,9 @@ pager() {
     [[ "$(echo hi | PATH=/usr/bin:/bin sh -c "$(git config -f "$H/dotfiles/git/.config/git/config" core.pager)")" == hi ]]
 }
 check "the pager works without delta" pager
+
+fresh both; mkdir -p "$H/.config/git"; echo '[a]' >"$H/.config/git/config"; echo '[b]' >"$H/.gitconfig"; inst
+check "a displaced git config is pointed out" grep -q "no longer reads" "$H/log"
 
 fresh boot; mkdir "$H/bin"
 for t in mise rustup kubectl gh code; do printf '#!/bin/sh\nexit 1\n' >"$H/bin/$t"; chmod +x "$H/bin/$t"; done

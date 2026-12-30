@@ -71,8 +71,10 @@ stow_ignored() {
 
 # Never overwrite an earlier backup: it may hold the only copy of the original.
 backup_path() {
-    local bak="$1.backup"
-    [[ -e "$bak" || -L "$bak" ]] && bak="$1.backup.$(date +%Y%m%d%H%M%S)"
+    local bak="$1.backup" n=1
+    while [[ -e "$bak" || -L "$bak" ]]; do
+        bak="$1.backup.$n"; n=$((n + 1))
+    done
     printf '%s' "$bak"
 }
 
@@ -157,6 +159,8 @@ stow_flags=(--target="$HOME" --dir="$DOTFILES_DIR" --no-folding -v)
 case "$action" in
     link)
         require_stow
+        # Before ensure_gitconfig, which may create it.
+        had_gitconfig=false; [[ -e "$HOME/.gitconfig" ]] && had_gitconfig=true
         ensure_gitconfig
         MOVED=(); BACKUPS=()
         for pkg in "${STOW_PACKAGES[@]}"; do
@@ -166,12 +170,19 @@ case "$action" in
             for i in "${!MOVED[@]}"; do
                 # A link stow made before failing: mv would follow it if it is a directory.
                 [[ -L "${MOVED[$i]}" ]] && rm "${MOVED[$i]}"
-                mv "${BACKUPS[$i]}" "${MOVED[$i]}" || err "could not restore ${MOVED[$i]} from ${BACKUPS[$i]}"
+                if [[ -e "${MOVED[$i]}" ]] || ! mv "${BACKUPS[$i]}" "${MOVED[$i]}"; then
+                    err "could not restore ${MOVED[$i]} from ${BACKUPS[$i]}"
+                fi
             done
             err "stow failed; the files moved aside were put back"
             exit 1
         fi
         ok "Stowed: ${STOW_PACKAGES[*]}"
+        for i in "${!MOVED[@]}"; do
+            if $had_gitconfig && [[ "${MOVED[$i]}" == "$HOME/.config/git/config" ]]; then
+                err "Git no longer reads ${BACKUPS[$i]}. Copy what you still need into ~/.gitconfig."
+            fi
+        done
         link_brew_trust_store
         ;;
     --restow|restow)
