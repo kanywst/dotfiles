@@ -14,8 +14,7 @@ setopt HIST_IGNORE_SPACE
 setopt HIST_FIND_NO_DUPS
 setopt HIST_REDUCE_BLANKS
 setopt HIST_VERIFY
-setopt SHARE_HISTORY
-setopt INC_APPEND_HISTORY
+setopt SHARE_HISTORY            # already appends as it goes; excludes INC_APPEND_HISTORY
 
 # Navigation
 setopt AUTO_CD
