@@ -69,6 +69,13 @@ stow_ignored() {
     return 1
 }
 
+# Never overwrite an earlier backup: it may hold the only copy of the original.
+backup_path() {
+    local bak="$1.backup"
+    [[ -e "$bak" || -L "$bak" ]] && bak="$1.backup.$(date +%Y%m%d%H%M%S)"
+    printf '%s' "$bak"
+}
+
 # Move aside conflicting non-symlink files so stow can take over. Files stow
 # ignores are skipped: they never get linked, so moving $HOME's copy aside
 # would only displace it.
@@ -77,23 +84,14 @@ adopt_conflicts() {
     while IFS= read -r -d '' src; do
         local rel="${src#"$DOTFILES_DIR/$pkg/"}"
         stow_ignored "$pkg" "$rel" && continue
-        local target="$HOME/$rel"
-        if [[ -e "$target" && ! -L "$target" ]]; then
-            # Never overwrite an earlier backup: it may hold the only copy of
-            # the original (a settings.json that was never in any repo).
-            local bak="$target.backup"
-            [[ -e "$bak" || -L "$bak" ]] && bak="$target.backup.$(date +%Y%m%d%H%M%S)"
-            info "Backing up $target → $bak"
-            mv "$target" "$bak"
-        elif [[ -L "$target" ]]; then
-            # `-ef` follows symlinks and tests "same file" (inode), which works
-            # for stow's relative symlinks AND any old absolute ones. Only
-            # remove if it resolves somewhere other than the repo source.
-            if ! [[ "$target" -ef "$src" ]]; then
-                info "Removing existing symlink $target (was $(readlink "$target"))"
-                rm "$target"
-            fi
-        fi
+        local target="$HOME/$rel" bak
+        # Already this file, through a direct or a folded (directory) symlink.
+        [[ "$target" -ef "$src" ]] && continue
+        [[ -e "$target" || -L "$target" ]] || continue
+        bak="$(backup_path "$target")"
+        info "Backing up $target → $bak"
+        mv "$target" "$bak"
+        MOVED+=("$target"); BACKUPS+=("$bak")
         # -type l too: catch any package file that is itself a symlink (plain
         # -type f skips those, leaving a real conflict at the target un-adopted).
     done < <(find "$DOTFILES_DIR/$pkg" \( -type f -o -type l \) -print0)
@@ -122,8 +120,9 @@ link_brew_trust_store() {
     mkdir -p "$dir"
     chmod go-w "$dir"   # trust.rb rejects a group/world-writable store directory
     if [[ -e "$BREW_TRUST_ALIAS" && ! -L "$BREW_TRUST_ALIAS" ]]; then
-        info "Backing up $BREW_TRUST_ALIAS → $BREW_TRUST_ALIAS.backup"
-        mv "$BREW_TRUST_ALIAS" "$BREW_TRUST_ALIAS.backup"
+        local bak; bak="$(backup_path "$BREW_TRUST_ALIAS")"
+        info "Backing up $BREW_TRUST_ALIAS → $bak"
+        mv "$BREW_TRUST_ALIAS" "$bak"
     fi
     ln -sfn "$BREW_TRUST_FILE" "$BREW_TRUST_ALIAS"
     assert_trust_store_writable "$BREW_TRUST_ALIAS"
@@ -151,10 +150,15 @@ case "$action" in
     link)
         require_stow
         ensure_gitconfig
+        MOVED=(); BACKUPS=()
         for pkg in "${STOW_PACKAGES[@]}"; do
             adopt_conflicts "$pkg"
         done
-        stow "${stow_flags[@]}" --restow "${STOW_PACKAGES[@]}"
+        if ! stow "${stow_flags[@]}" --restow "${STOW_PACKAGES[@]}"; then
+            for i in "${!MOVED[@]}"; do mv "${BACKUPS[$i]}" "${MOVED[$i]}"; done
+            err "stow linked nothing; the files moved aside were put back"
+            exit 1
+        fi
         ok "Stowed: ${STOW_PACKAGES[*]}"
         link_brew_trust_store
         ;;
