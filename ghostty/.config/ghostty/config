@@ -14,11 +14,11 @@ font-feature = +calt
 # Browse with `ghostty +list-themes`. Tokyo Night matches the synthwave-y
 # starship/atuin palette. Follows macOS appearance; dark is the everyday look
 # (system is pinned Dark).
-theme = dark:tokyonight,light:TokyoNight Day
+theme = dark:TokyoNight,light:TokyoNight Day
 
 # ---------- window ----------
 background-opacity = 0.96
-background-blur-radius = 20
+background-blur = 20
 window-padding-x = 8
 window-padding-y = 8
 window-padding-balance = true
@@ -34,7 +34,8 @@ copy-on-select = clipboard
 mouse-hide-while-typing = true
 
 # ---------- scrollback ----------
-scrollback-limit = 100000
+# In bytes, not lines: the 100000 that used to be here kept about 100 KB.
+scrollback-limit-bytes = 100000000
 
 # ---------- shell ----------
 shell-integration = zsh
