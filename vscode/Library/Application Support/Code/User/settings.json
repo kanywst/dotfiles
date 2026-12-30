@@ -1,6 +1,5 @@
 {
     "editor.suggestSelection": "first",
-    "vsintellicode.modify.editor.suggestSelection": "automaticallyOverrodeDefaultValue",
     "workbench.editorAssociations": {
         "*.ipynb": "jupyter-notebook"
     },
@@ -23,7 +22,6 @@
     "git.autofetch": true,
     "workbench.colorCustomizations": {
     },
-    "tabnine.experimentalAutoImports": true,
     "workbench.colorTheme": "GitHub Dark",
     "update.showReleaseNotes": false,
     "terminal.integrated.defaultProfile.osx": "zsh",
@@ -31,7 +29,9 @@
     "ipynb.pasteImagesAsAttachments.enabled": false,
     "githubPullRequests.pullBranch": "never",
     "docker.extension.enableComposeLanguageServer": false,
-    "editor.defaultFormatter": "rust-lang.rust-analyzer",
+    "[rust]": {
+        "editor.defaultFormatter": "rust-lang.rust-analyzer"
+    },
     "editor.formatOnSave": true,
     "rust-analyzer.check.command": "clippy",
     "diffEditor.ignoreTrimWhitespace": false
