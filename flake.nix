@@ -102,6 +102,12 @@
             home = "/Users/${username}";
           };
 
+          # zsh/conf.d runs its own cached compinit and starship draws the prompt.
+          # The defaults put a second, uncached compinit and `prompt suse` in
+          # /etc/zshrc, about 35 ms of every shell start (163 -> 129 ms).
+          programs.zsh.enableGlobalCompInit = false;
+          programs.zsh.promptInit = "";
+
           # Tiny system-level package set. Most software comes via Homebrew
           # below; only put things here that you want present even before brew
           # bootstraps.
