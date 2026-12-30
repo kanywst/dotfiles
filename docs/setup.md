@@ -29,7 +29,7 @@ DARWIN_MAS=1 bin/.local/bin/bump --only darwin -v
 To uninstall nix-darwin:
 
 ```bash
-sudo nix run github:LnL7/nix-darwin/master#darwin-uninstaller
+sudo nix run github:nix-darwin/nix-darwin/master#darwin-uninstaller
 ```
 
 ## Tools
