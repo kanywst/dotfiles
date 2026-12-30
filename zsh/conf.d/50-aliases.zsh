@@ -25,6 +25,7 @@ alias gcan='git commit --amend --no-edit'
 
 alias gd='git diff'
 alias gdc='git diff --cached'
+alias gdt='git -c diff.external=difft diff'   # structural diff
 
 alias gco='git checkout'
 alias gcb='git checkout -b'
@@ -200,7 +201,7 @@ fi
 
 # ----- Hooks / security / bench -----
 command -v lefthook  &>/dev/null && alias lh='lefthook'
-command -v gitleaks  &>/dev/null && alias glk='gitleaks detect --no-banner --redact'
+command -v gitleaks  &>/dev/null && alias glk='gitleaks git --no-banner --redact'
 command -v hyperfine &>/dev/null && alias hf='hyperfine'
 command -v onefetch  &>/dev/null && alias onef='onefetch'
 command -v atuin     &>/dev/null && alias ast='atuin stats'

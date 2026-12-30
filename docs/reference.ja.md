@@ -75,6 +75,7 @@
 | `gc` / `gcm` / `gcs` | commit / -m / -s |
 | `gca` / `gcan` | amend / amend --no-edit |
 | `gd` / `gdc` | diff / diff --cached |
+| `gdt` | structural diff (difftastic) |
 | `gl` / `gla` / `glo` | log グラフ / + all / 直近20件 |
 | `gco` / `gcb` | checkout / -b |
 | `gsw` / `gswc` | switch / switch -c |
@@ -160,7 +161,7 @@ cd <repo> && jj git init --colocate
 | Cmd | 動作 |
 | --- | --- |
 | `lh` | lefthook |
-| `glk` | gitleaks detect (redacted) |
+| `glk` | gitleaks git (redacted) |
 | `hf` | hyperfine ベンチ |
 | `onef` | onefetch の repo サマリ |
 | `ast` | atuin stats |
