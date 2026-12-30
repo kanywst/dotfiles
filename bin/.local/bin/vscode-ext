@@ -105,13 +105,18 @@ cmd_install() {
     # One editor launch for the whole batch. Don't abort on an unknown ID or a
     # network error; the editor's own stderr says why, and the check below
     # reports what is still missing.
-    "$CODE_BIN" "${args[@]}" || true
+    local rc=0
+    "$CODE_BIN" "${args[@]}" || rc=$?
     installed="$(installed_extensions)"
     missing="$(LC_ALL=C comm -13 <(emit "$installed") <(emit "$tracked"))"
     if [[ -n "$missing" ]]; then
         echo >&2
         echo "Failed to install (not found for '$CODE_BIN'):" >&2
         emit "$missing" | sed 's/^/  - /' >&2
+        return 1
+    fi
+    if ((update && rc)); then
+        err "'$CODE_BIN' exited $rc: some extensions may not have been updated"
         return 1
     fi
     echo "All tracked extensions installed."
