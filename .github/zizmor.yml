@@ -1,0 +1,6 @@
+rules:
+  artipacked:
+    ignore:
+      # Changing this file switches its own review off for that pull request, and
+      # the job uploads no artifacts for the credentials to leak through.
+      - claude-review.yml
