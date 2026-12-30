@@ -101,10 +101,10 @@ mise run bootstrap      # install non-brew layers (mise/rustup/krew/gh ext/VS Co
 mise run vscode-export  # add newly installed VS Code extensions to vscode/extensions.list (never removes)
 mise run hooks          # lefthook install (writes .git/hooks/*)
 mise run scan           # gitleaks git on the full tree
-mise run test           # bump regression suite, under bash 5 and bash 3.2
+mise run test           # bump and install.sh regression suites, under bash 5 and bash 3.2
 ```
 
-On pre-commit, `lefthook.yml` runs zsh syntax checks, shellcheck, markdownlint, gitleaks, kwangmyong and `tests/trust-coverage.sh`. On pre-push it runs actionlint, zizmor, `nix flake check`, kwangmyong and the `bump` tests.
+On pre-commit, `lefthook.yml` runs zsh syntax checks, shellcheck, markdownlint, gitleaks, kwangmyong and `tests/trust-coverage.sh`. On pre-push it runs actionlint, zizmor, `nix flake check`, kwangmyong and the `bump` and `install.sh` tests.
 
 ## VS Code
 

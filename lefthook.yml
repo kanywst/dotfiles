@@ -65,6 +65,10 @@ pre-push:
       # happened on the push that fixed it.
       glob: "{bin/.local/bin/bump,tests/*.sh}"
       run: tests/bump.test.sh
+    install-tests:
+      # Copies the repo into a throwaway $HOME; needs only stow.
+      glob: "{install.sh,bin/.local/bin/bootstrap,tests/install.test.sh}"
+      run: tests/install.test.sh
     flake-check:
       glob: "flake.{nix,lock}"
       run: nix flake check --no-build

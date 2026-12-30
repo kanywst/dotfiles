@@ -83,6 +83,21 @@ jobs:
       - name: run the suite
         run: tests/bump.test.sh
 
+  macos-tests:
+    name: suites under macOS bash 3.2
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # coreutils has the timeout(1) that bump's watchdog and Ctrl-C handling need.
+      - name: install stow and coreutils
+        run: brew install stow coreutils
+      - name: bump
+        run: BUMP_TEST_SHELL=/bin/bash tests/bump.test.sh
+      - name: install.sh and bootstrap
+        run: INSTALL_TEST_SHELL=/bin/bash tests/install.test.sh
+
   vscode-extensions:
     name: vscode extensions.list is canonical
     runs-on: ubuntu-latest
