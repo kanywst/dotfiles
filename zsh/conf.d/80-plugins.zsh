@@ -1,15 +1,9 @@
 # 80-plugins.zsh — must come AFTER compinit
 #
 # Plugin order matters:
-#   1. zsh-autosuggestions
-#   2. fzf-tab (optional, tap-installed)
+#   1. fzf-tab, before anything that wraps widgets (its README)
+#   2. zsh-autosuggestions
 #   3. zsh-syntax-highlighting — MUST be last
-
-if [[ -f "$BREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh" ]]; then
-    source "$BREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh"
-    export ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=242'
-    export ZSH_AUTOSUGGEST_STRATEGY=(history completion)
-fi
 
 # fzf-tab — replaces standard tab completion menu with fzf
 for _fzftab in \
@@ -27,6 +21,12 @@ for _fzftab in \
     fi
 done
 unset _fzftab
+
+if [[ -f "$BREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh" ]]; then
+    source "$BREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh"
+    export ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=242'
+    export ZSH_AUTOSUGGEST_STRATEGY=(history completion)
+fi
 
 # Syntax highlighting — KEEP LAST
 if [[ -f "$BREW_PREFIX/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh" ]]; then
