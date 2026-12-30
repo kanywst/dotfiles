@@ -690,14 +690,16 @@ assert_contains "a missing checkout is said out loud, not hidden behind a green 
 # quit by the upgrade (Ghostty would close every window), it is reported.
 mkdir -p "$TMP/apps/Selfup.app/Contents" "$TMP/apps/Ahead.app/Contents" "$TMP/apps/Renamed.app/Contents" \
     "$TMP/apps/Behind.app/Contents" "$TMP/apps/Busy.app/Contents/MacOS"
-plist() { printf '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>CFBundleShortVersionString</key><string>%s</string></dict></plist>\n' "$1" >"$2/Contents/Info.plist"; }
+plist() { printf '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>CFBundleShortVersionString</key><string>%s</string><key>CFBundleIdentifier</key><string>%s</string></dict></plist>\n' "$1" "${3:-x.other}" >"$2/Contents/Info.plist"; }
 plist 2.0 "$TMP/apps/Selfup.app"; plist 2.1.0 "$TMP/apps/Ahead.app"; plist 2.0.0 "$TMP/apps/Renamed.app"
-plist 1.0 "$TMP/apps/Behind.app"; plist 1.0 "$TMP/apps/Busy.app"
+plist 1.0 "$TMP/apps/Behind.app"; plist 1.0 "$TMP/apps/Busy.app" x.busy
 # ahead: the app updated itself PAST the cask (reinstalling would downgrade it).
 # renamed: the app stanza installs Src.app under another name.
 # busy: closed by `signal`, not `quit`, which kills a running app just the same.
-OUTDATED='{"casks":[{"name":"cli","current_version":"3.0"},{"name":"selfup","current_version":"2.0"},{"name":"ahead","current_version":"2.0"},{"name":"renamed","current_version":"2.0"},{"name":"behind","current_version":"2.0"},{"name":"busy","current_version":"2.0,abc"},{"name":"gone","current_version":"2.0"}]}'
-INFO='{"casks":[{"token":"cli","artifacts":[{"binary":["cli"]}]},{"token":"selfup","artifacts":[{"app":["Selfup.app"]},{"uninstall":[{"quit":"x.selfup"}]}]},{"token":"ahead","artifacts":[{"app":["Ahead.app"]},{"uninstall":[{"quit":"x.ahead"}]}]},{"token":"renamed","artifacts":[{"app":["Src.app",{"target":"Renamed.app"}]},{"uninstall":[{"quit":"x.renamed"}]}]},{"token":"behind","artifacts":[{"app":["Behind.app"]},{"uninstall":[{"quit":"x.behind"}]}]},{"token":"busy","artifacts":[{"app":["Busy.app"]},{"uninstall":[{"signal":[["TERM","x.busy"]]}]}]},{"token":"gone","artifacts":[{"app":["Gone.app"]},{"uninstall":[{"quit":"x.gone"}]}]}]}'
+# pkgopen, pkgidle: pkg casks, no app stanza. pkgopen's window (Busy.app) is open;
+# pkgidle only signals a background agent, which must not hold it back.
+OUTDATED='{"casks":[{"name":"cli","current_version":"3.0"},{"name":"pkgopen","current_version":"2.0"},{"name":"pkgidle","current_version":"2.0"},{"name":"selfup","current_version":"2.0"},{"name":"ahead","current_version":"2.0"},{"name":"renamed","current_version":"2.0"},{"name":"behind","current_version":"2.0"},{"name":"busy","current_version":"2.0,abc"},{"name":"gone","current_version":"2.0"}]}'
+INFO='{"casks":[{"token":"cli","artifacts":[{"binary":["cli"]}]},{"token":"pkgopen","artifacts":[{"pkg":["a.pkg"]},{"uninstall":[{"quit":"x.busy"}]}]},{"token":"pkgidle","artifacts":[{"pkg":["b.pkg"]},{"uninstall":[{"signal":[["TERM","x.busy"]]}]}]},{"token":"selfup","artifacts":[{"app":["Selfup.app"]},{"uninstall":[{"quit":"x.selfup"}]}]},{"token":"ahead","artifacts":[{"app":["Ahead.app"]},{"uninstall":[{"quit":"x.ahead"}]}]},{"token":"renamed","artifacts":[{"app":["Src.app",{"target":"Renamed.app"}]},{"uninstall":[{"quit":"x.renamed"}]}]},{"token":"behind","artifacts":[{"app":["Behind.app"]},{"uninstall":[{"quit":"x.behind"}]}]},{"token":"busy","artifacts":[{"app":["Busy.app"]},{"uninstall":[{"signal":[["TERM","x.busy"]]}]}]},{"token":"gone","artifacts":[{"app":["Gone.app"]},{"uninstall":[{"quit":"x.gone"}]}]}]}'
 cask_stub() {
     stub brew "case \"\$1 \$2\" in
         'trust --json') exit 1 ;;
@@ -742,7 +744,8 @@ assert_contains "an app installed under a target name is found by that name" "$C
 assert_missing "a cask whose app is gone is not upgraded" "$CASKLOG" "gone"
 assert_contains "a cask whose app is gone is reported with the fix" "$OUT" "brew reinstall --cask gone"
 if [[ -n "$_busy_pid" ]]; then
-    assert_matches "an app that is behind and closed is upgraded" "$CASKLOG" "^BREW upgrade --cask cli behind$"
+    assert_matches "an app that is behind and closed is upgraded" "$CASKLOG" "^BREW upgrade --cask cli pkgidle behind$"
+    assert_contains "a pkg cask whose window is open is held back too" "$OUT" "pkgopen is behind (-> 2.0) but running"
     assert_missing "a running app the upgrade would quit is not upgraded" "$CASKLOG" "behind busy"
     assert_contains "a running app that was held back is reported at the end" "$OUT" "busy is behind (1.0 -> 2.0) but running"
 elif [[ -n "$_no_path_ps" ]]; then
