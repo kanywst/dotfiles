@@ -237,7 +237,6 @@
               "k9s"
               "kind"
               "krew"
-              "kube-ps1"
               "kubebuilder"
               "kubecolor"
               "kubectx"
@@ -276,11 +275,11 @@
               "rustup"
               "sd"
               "shellcheck"
-              "slsa-verifier"
               "starship"
               "step"
               "stow"
               "syft"
+              "terminal-notifier"   # herdr's toasts go through it when present
               "tlrc"
               "tmux"
               "tokei"
@@ -304,6 +303,7 @@
               "yazi"
               "yq"
               "zig"
+              "zizmor"        # GitHub Actions security lint, see lefthook.yml
               "zoxide"
               "zsh-autosuggestions"
               "zsh-syntax-highlighting"
