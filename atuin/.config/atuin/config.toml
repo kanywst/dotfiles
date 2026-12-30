@@ -61,12 +61,14 @@ max_disk_usage = "5GB"
 # only their output is dropped. Unanchored regexes, matched anywhere.
 command_filter = [
     "^(env|printenv|set|export)( |$)",
-    "^cat .*(\\.env|credentials|\\.netrc|\\.pem|\\.key|id_[a-z0-9]+)",
+    "^(cat|bat|less|head|tail|grep|rg) .*(\\.env|\\.zshrc\\.local|credentials|\\.netrc|\\.npmrc|\\.pem|\\.key|id_[a-z0-9]+)",
     "^gh auth (token|status)",
     "^op (read|item get)",
     "^security find-(generic|internet)-password",
-    "^kubectl get secrets?( |$)",
-    "^aws (sts|configure|sso)",
+    # Aliases reach history as typed, and flags may come before the verb.
+    "^(kubectl|kubecolor|k) .*(secrets?( |/|$)|view-secret)",
+    "^aws (sts|configure|sso|secretsmanager|ssm get-parameter|ecr get-login)",
+    "^(sops|age) .*(-d|--decrypt|decrypt)( |$)",
     "^(gcloud|az) .*(print-access-token|get-access-token)",
     "^(vault|bao) (read|kv get)",
     "^gpg .*--export-secret",
