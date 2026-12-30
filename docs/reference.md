@@ -75,6 +75,7 @@
 | `gc` / `gcm` / `gcs` | commit / -m / -s |
 | `gca` / `gcan` | amend / amend --no-edit |
 | `gd` / `gdc` | diff / diff --cached |
+| `gdt` | structural diff (difftastic) |
 | `gl` / `gla` / `glo` | log graph / + all / last 20 |
 | `gco` / `gcb` | checkout / -b |
 | `gsw` / `gswc` | switch / switch -c |
@@ -160,7 +161,7 @@ cd <repo> && jj git init --colocate
 | Cmd | Action |
 | --- | --- |
 | `lh` | lefthook |
-| `glk` | gitleaks detect (redacted) |
+| `glk` | gitleaks git (redacted) |
 | `hf` | hyperfine benchmark |
 | `onef` | onefetch repo summary |
 | `ast` | atuin stats |
