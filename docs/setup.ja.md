@@ -104,7 +104,7 @@ mise run scan           # ツリー全体に gitleaks git
 mise run test           # bump の回帰テスト (bash 5 と bash 3.2 の両方)
 ```
 
-`lefthook.yml` は pre-commit で zsh の構文チェック、shellcheck、markdownlint、gitleaks、kwangmyong、`tests/trust-coverage.sh` を、pre-push で actionlint、zizmor、`nix flake check`、kwangmyong、`bump` のテストを走らせる。
+`lefthook.yml` は pre-commit で zsh の構文チェック、shellcheck、markdownlint、gitleaks、kwangmyong、`tests/trust-coverage.sh` を、pre-push で actionlint、zizmor、`nix flake check`、kwangmyong、`bump` と `install.sh` のテストを走らせる。
 
 ## VS Code
 
