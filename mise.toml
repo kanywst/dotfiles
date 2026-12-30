@@ -6,7 +6,7 @@ node = "lts"
 "go:github.com/kanywst/kwangmyong/cmd/kwangmyong" = "0.7.1"
 
 [tasks.lint]
-description = "Run all linters (zsh -n, shellcheck, markdownlint, actionlint, vscode-ext lint)"
+description = "Run all linters (zsh -n, shellcheck, markdownlint, actionlint, zizmor, vscode-ext lint)"
 # `|| exit 1` inside the for-loop is load-bearing: a bare `for` returns the
 # exit status of the *last* iteration, masking earlier failures.
 run = [
@@ -16,6 +16,7 @@ run = [
     "DOTFILES_DIR=. bin/.local/bin/vscode-ext lint",
     "npx --yes markdownlint-cli2 '**/*.md'",
     "actionlint .github/workflows/*.yml",
+    "if command -v zizmor >/dev/null; then zizmor --offline .github; fi",
 ]
 
 [tasks.test]
@@ -74,4 +75,4 @@ run = "lefthook install"
 
 [tasks.scan]
 description = "Scan repo for secrets with gitleaks"
-run = "gitleaks detect --no-banner --redact"
+run = "gitleaks git --no-banner --redact"
