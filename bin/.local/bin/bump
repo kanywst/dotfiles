@@ -451,6 +451,9 @@ do_brew_cask() {
 # `launchctl` in an uninstall stanza is deliberately not "disruptive": it is how
 # a pkg cask like Karabiner swaps its agents, which the new install restarts,
 # and counting it would hold Karabiner back forever since it is always running.
+# Nor is `signal` for a pkg cask, for the same reason. Its `quit` is an app a
+# person opened (Karabiner's settings window), so that one is looked up by
+# bundle id and holds the cask back while it is open.
 cask_greedy_plan() {
     local outdated info procs tokens
     command -v python3 >/dev/null 2>&1 || return 1
@@ -483,12 +486,22 @@ def vkey(v):
     parts = [int(x) for x in re.findall(r"\d+", v)]
     return parts + [0] * (8 - len(parts)) if parts else None
 
+def running_ids(procs):
+    ids = set()
+    for b in {p.rpartition("/Contents/MacOS/")[0] for p in procs.splitlines()} - {""}:
+        try:
+            with open(os.path.join(b, "Contents", "Info.plist"), "rb") as f:
+                ids.add(plistlib.load(f).get("CFBundleIdentifier"))
+        except Exception:
+            pass
+    return ids
+
 for c in json.loads(info).get("casks", []):
     tok = c["token"]
     if tok not in want:
         continue
     latest = want[tok].split(",")[0]
-    apps, disruptive = [], False
+    apps, disruptive, quits = [], False, []
     for a in c.get("artifacts", []):
         if "app" in a:
             src = [x for x in a["app"] if isinstance(x, str)]
@@ -498,7 +511,13 @@ for c in json.loads(info).get("casks", []):
         for u in un if isinstance(un, list) else []:
             if isinstance(u, dict) and (u.get("quit") or u.get("signal")):
                 disruptive = True
+                q = u.get("quit") or []
+                quits += [q] if isinstance(q, str) else q
     if not apps:
+        if quits and not procs:
+            print("unknown\t%s\t-> %s" % (tok, latest)); continue
+        if running_ids(procs) & set(quits):
+            print("running\t%s\t-> %s" % (tok, latest)); continue
         print("upgrade\t%s\t" % tok); continue
     name = os.path.basename(apps[0])
     path = apps[0] if os.path.isabs(apps[0]) else os.path.join(appdir, apps[0])
