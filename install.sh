@@ -138,9 +138,17 @@ unlink_brew_trust_store() {
 
 # `git config --global` writes to ~/.config/git/config when ~/.gitconfig does not
 # exist, and that is a symlink into this public repo. Give it somewhere else to put
-# the identity and credential helpers before the link appears.
+# the identity and credential helpers before the link appears. An existing
+# ~/.config/git/config is about to be moved aside, so carry its settings over.
 ensure_gitconfig() {
-    [[ -e "$HOME/.gitconfig" || -L "$HOME/.gitconfig" ]] || : >"$HOME/.gitconfig"
+    [[ -e "$HOME/.gitconfig" || -L "$HOME/.gitconfig" ]] && return 0
+    local xdg="$HOME/.config/git/config"
+    if [[ -f "$xdg" && ! "$xdg" -ef "$DOTFILES_DIR/git/.config/git/config" ]]; then
+        info "Copying $xdg → $HOME/.gitconfig"
+        cp "$xdg" "$HOME/.gitconfig"
+    else
+        : >"$HOME/.gitconfig"
+    fi
 }
 
 action="${1:-link}"
@@ -155,8 +163,12 @@ case "$action" in
             adopt_conflicts "$pkg"
         done
         if ! stow "${stow_flags[@]}" --restow "${STOW_PACKAGES[@]}"; then
-            for i in "${!MOVED[@]}"; do mv "${BACKUPS[$i]}" "${MOVED[$i]}"; done
-            err "stow linked nothing; the files moved aside were put back"
+            for i in "${!MOVED[@]}"; do
+                # A link stow made before failing: mv would follow it if it is a directory.
+                [[ -L "${MOVED[$i]}" ]] && rm "${MOVED[$i]}"
+                mv "${BACKUPS[$i]}" "${MOVED[$i]}" || err "could not restore ${MOVED[$i]} from ${BACKUPS[$i]}"
+            done
+            err "stow failed; the files moved aside were put back"
             exit 1
         fi
         ok "Stowed: ${STOW_PACKAGES[*]}"

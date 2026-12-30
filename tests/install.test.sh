@@ -48,6 +48,13 @@ fresh trust; mkdir "$H/.homebrew"; echo A >"$H/.homebrew/trust.json"; inst
 rm "$H/.homebrew/trust.json"; echo B >"$H/.homebrew/trust.json"; inst
 check "an earlier trust-store backup survives" has "$H/.homebrew/trust.json.backup" A
 
+fresh xdg; mkdir -p "$H/.config/git"; printf '[user]\n\tname = me\n' >"$H/.config/git/config"
+check "an install over ~/.config/git/config succeeds" inst
+name() { [[ "$(env -u XDG_CONFIG_HOME HOME="$H" git config user.name)" == me ]]; }
+check "the identity kept there still applies" name
+pager() { (cd "$H/dotfiles" && env -u XDG_CONFIG_HOME HOME="$H" PATH=/usr/bin:/bin sh -c "$(git config -f git/.config/git/config core.pager)" <install.sh | cmp -s - install.sh); }
+check "the pager works without delta" pager
+
 fresh boot; mkdir "$H/bin"
 for t in mise rustup kubectl gh code; do printf '#!/bin/sh\nexit 1\n' >"$H/bin/$t"; chmod +x "$H/bin/$t"; done
 boot() { HOME="$H" PATH="$H/bin:/usr/bin:/bin" "$SH" "$H/dotfiles/bin/.local/bin/bootstrap" >"$H/log" 2>&1; }
