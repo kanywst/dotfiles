@@ -31,8 +31,7 @@ extract() {
         *.gz)             gunzip  -k "$1" ;;
         *.zst)            unzstd  -k "$1" ;;
         *.zip)            unzip   "$1" ;;
-        *.7z)             7z x    "$1" ;;
-        *.rar)            unrar x "$1" ;;
+        *.7z|*.rar)       unar    "$1" ;;
         *) echo "extract: unknown archive type '$1'" >&2; return 1 ;;
     esac
 }
@@ -43,20 +42,23 @@ port() {
     lsof -nP -iTCP:"$1" -sTCP:LISTEN
 }
 
-# Kill whatever is on a port: `killport 3000`
+# Kill the listener on a port: `killport 3000`
+# LISTEN only: without it lsof also returns the clients, e.g. the browser that
+# has the dev server open.
 killport() {
-    local pid
-    pid="$(lsof -ti tcp:"$1")"
-    if [[ -n "$pid" ]]; then
-        kill -9 "$pid" && echo "killed $pid on :$1"
+    if [[ -z "$1" ]]; then echo "usage: killport <number>" >&2; return 1; fi
+    local -a pids
+    pids=(${(f)"$(lsof -nP -t -iTCP:"$1" -sTCP:LISTEN)"})
+    if (( $#pids )); then
+        kill -9 $pids && echo "killed $pids on :$1"
     else
         echo "nothing on :$1"
     fi
 }
 
-# .gitignore from gitignore.io
+# .gitignore from gitignore.io: `gi go node`
 gi() {
-    curl -sL "https://www.toptal.com/developers/gitignore/api/$*"
+    curl -fsSL "https://www.toptal.com/developers/gitignore/api/${(j:,:)@}"
 }
 
 # fzf-powered process killer. `command ps` bypasses the ps→procs alias from
@@ -71,7 +73,8 @@ fkill() {
 # fzf git-branch checkout with log preview
 gcof() {
     local branch
-    branch="$(git branch --all | sed 's/^[* ]*//;s|^remotes/origin/||' | sort -u \
+    branch="$(git for-each-ref --format='%(refname)' refs/heads refs/remotes/origin \
+        | sed 's|^refs/heads/||;s|^refs/remotes/origin/||;/^HEAD$/d' | sort -u \
         | fzf --preview 'git log --oneline --color=always {} | head -30')"
     [[ -n "$branch" ]] && git checkout "$branch"
 }
@@ -79,7 +82,8 @@ gcof() {
 # fzf worktree jump
 gwt() {
     local wt
-    wt="$(git worktree list | fzf | awk '{print $1}')"
+    # --porcelain: the path column of the plain list cannot be split when it has spaces
+    wt="$(git worktree list --porcelain | sed -n 's/^worktree //p' | fzf)"
     [[ -n "$wt" ]] && cd "$wt"
 }
 
