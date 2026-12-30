@@ -1369,6 +1369,7 @@ export PATH="\$STUB_PATH"
 export HOME="$TMP" XDG_CACHE_HOME="$TMP/cache" XDG_DATA_HOME="$TMP/data"
 export RUSTUP_HOME="$TMP/rustup" DOTFILES_DIR="$TMP/dotfiles" BUMP_TIMEOUT=20
 "$BUMP" --only brew,brew-cask
+case " \$(stty -a </dev/tty 2>/dev/null) " in *" -echo "*) echo_state=off ;; *) echo_state=on ;; esac
 saved=\$(stty -g </dev/tty 2>/dev/null)
 # -echo here too: without it this measurement window is itself a place where a
 # straggling reply gets painted on screen, and the test then counts its own
@@ -1376,7 +1377,7 @@ saved=\$(stty -g </dev/tty 2>/dev/null)
 stty -icanon -echo min 0 time 1 </dev/tty 2>/dev/null
 n=\$(dd bs=4096 count=1 </dev/tty 2>/dev/null | wc -c | tr -d ' ')
 stty "\$saved" </dev/tty 2>/dev/null
-printf '\nTTYLEFT=%d\n' "\$n"
+printf '\nTTYLEFT=%d ECHO=%s\n' "\$n" "\$echo_state"
 GUMRUN
         reset_stubs
         gum_out=$(STUB_PATH="$STUB:$TMP/fakegum:$SYSBIN" \
@@ -1408,7 +1409,7 @@ if pid == 0:
     os.execvp("bash", ["bash"] + sys.argv[1:])
     os._exit(1)
 def reply(b):
-    time.sleep(0.05)
+    time.sleep(float(os.environ["LAG"]))
     try:
         os.write(fd, b)
     except OSError:
@@ -1433,17 +1434,23 @@ os.waitpid(pid, 0)
 sys.stdout.write(out.decode(errors="replace"))
 LAGGY
         reset_stubs
-        _lag=$(STUB_PATH="$STUB:$TMP/fakegum:$SYSBIN" \
-            python3 "$TMP/laggy.py" "$TMP/gumrun.sh" 2>/dev/null | tr -d '\r')
-        # shellcheck disable=SC2016  # `$y` is literal here: it is what grep looks for.
-        _echoed=$(grep -c '\[?202[67];2\$y' <<<"$_lag")
-        # The spinner marker too: no output at all also echoes nothing.
-        if [[ "${_echoed:-x}" == 0 && "$_lag" == *$'\e[?2004h'* ]]; then
-            ok "a slow terminal's replies are not echoed into the output"
-        else
-            bad "a slow terminal's replies are echoed into the output" \
-                "echoed occurrences: ${_echoed:-<empty>}"
-        fi
+        # 0.05 is a normal round trip. 0.15 and 0.3 outlast the drain after each
+        # spinner, so the reply lands between steps.
+        for _ms in 0.05 0.15 0.3; do
+            _lag=$(LAG=$_ms STUB_PATH="$STUB:$TMP/fakegum:$SYSBIN" \
+                python3 "$TMP/laggy.py" "$TMP/gumrun.sh" 2>/dev/null | tr -d '\r')
+            # shellcheck disable=SC2016  # `$y` is literal here: it is what grep looks for.
+            _echoed=$(grep -c '\[?202[67];2\$y' <<<"$_lag")
+            # The spinner marker too: no output at all also echoes nothing.
+            if [[ "${_echoed:-x}" == 0 && "$_lag" == *$'\e[?2004h'* ]]; then
+                ok "a terminal that answers after ${_ms}s is not echoed into the output"
+            else
+                bad "a terminal that answers after ${_ms}s is echoed into the output" \
+                    "echoed occurrences: ${_echoed:-<empty>}"
+            fi
+            assert_contains "nothing is left in the queue after ${_ms}s replies" "$_lag" "TTYLEFT=0"
+            assert_contains "echo is back on after ${_ms}s replies" "$_lag" "ECHO=on"
+        done
     }
 else
     printf '%s  · skipped: pty test needs python3%s\n' "$dim" "$off"

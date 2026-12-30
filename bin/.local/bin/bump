@@ -804,16 +804,18 @@ tag() { printf '%-*s' "$TAG_W" "$(printf '[%d/%d]' "$1" "${#SEL_NAME[@]}")"; }
 # output. That is what
 #   ^[[?2026;2$y^[[?2027;2$y  ✓ [3/12] 🍺 homebrew formulae  (31s)
 # is. Draining afterwards cannot unprint it, so echo has to be off for the whole
-# spinner, not just for the drain.
+# spinner, not just for the drain. And it stays off until the run ends: a
+# terminal slower than the drain answers after the spinner is gone, between steps.
 TTY_SAVED=
 tty_mute() {
+    [[ -z "$TTY_SAVED" ]] || return 0   # already off; saving now would save "off"
     { : </dev/tty; } 2>/dev/null || return 0
     TTY_SAVED=$(stty -g </dev/tty 2>/dev/null)
     [[ -n "$TTY_SAVED" ]] && stty -echo </dev/tty 2>/dev/null
     return 0
 }
-# Also wired to EXIT: a run killed mid-spinner would otherwise hand the terminal
-# back with echo off, which looks like a dead shell.
+# Wired to EXIT, so a killed run does not hand the terminal back with echo off,
+# which looks like a dead shell.
 tty_unmute() {
     [[ -n "$TTY_SAVED" ]] || return 0
     stty "$TTY_SAVED" </dev/tty 2>/dev/null
@@ -821,7 +823,7 @@ tty_unmute() {
     return 0
 }
 
-drain_tty() {
+drain_tty() { # [tenths of a second to wait for a reply, default 1]
     # Probe by opening it, not with `[[ -e /dev/tty ]]`: the device node exists
     # even for a process with no controlling terminal, where every `</dev/tty`
     # below then fails — and a failed redirection is reported by bash itself,
@@ -838,7 +840,7 @@ drain_tty() {
         #   ^[[?2026;2$y^[[?2027;2$y  ✓ [3/12] 🍺 homebrew formulae
         # which is what a real terminal actually did. 100ms covers the round
         # trip; `-echo` keeps anything arriving mid-drain off the screen too.
-        stty -icanon -echo min 0 time 1 </dev/tty 2>/dev/null
+        stty -icanon -echo min 0 time "${1:-1}" </dev/tty 2>/dev/null
         # Loop: one read returns one bufferful, and both replies can straggle in
         # separately. Bounded so a terminal that chatters cannot hold the run.
         local i
@@ -929,7 +931,6 @@ run_serial() { # idx name emoji label spin
             --title "  $(tag "$idx")  $emoji  ${label}…" -- "${RUNNER[@]}"
         rc=$?
         drain_tty
-        tty_unmute
     else
         printf '%s▸ %s %s %s…%s\n' "$C" "$(tag "$idx")" "$emoji" "$label" "$X"
         # Not in the foreground: bash runs a trap only once that command ends.
@@ -1526,6 +1527,8 @@ prune_logs
 # Once more at the end: the per-spinner drain above is the fix, this is the
 # guard against a future gum learning to probe from somewhere else. Whatever it
 # discards is type-ahead typed at an unattended updater, which is no loss.
-drain_tty
+# After a spinner it waits longer: EXIT turns echo back on, and a later reply
+# would land in the prompt.
+if [[ -n "$TTY_SAVED" ]]; then drain_tty 5; else drain_tty; fi
 ((${#FAILED[@]} == 0)) || exit 1
 [[ -z "$ONLY" ]] || ((${#SKIPPED[@]} == 0))   # asked for by name and not run
