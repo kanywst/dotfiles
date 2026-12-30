@@ -13,11 +13,15 @@
     "tursodatabase/tap/turso"
   ],
   "trustedcasks": [
+    "kanywst/tap/agentroi",
     "kanywst/tap/brtc",
     "kanywst/tap/chonk",
     "kanywst/tap/howbad",
     "kanywst/tap/kwangmyong",
+    "kanywst/tap/mustbreak",
+    "kanywst/tap/onyou",
     "kanywst/tap/prpr",
+    "kanywst/tap/respell",
     "kanywst/tap/whosent",
     "kanywst/tap/y509"
   ],
