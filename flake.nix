@@ -166,13 +166,16 @@
             taps = [
               "anomalyco/tap"        # opencode
               "charmbracelet/tap"    # crush
+              "hashicorp/tap"        # terraform
               "kanywst/tap"          # own tools: mcp-opa-authz, wtfi*, y509, prpr, ...
               "ory/tap"              # ory cli
               "oven-sh/bun"          # bun
+              "tursodatabase/tap"    # turso
             ];
             brews = [
               # homebrew/core (bare name resolves against core)
               "actionlint"
+              "age"
               "ansible"
               "ast-grep"
               "atuin"
@@ -199,6 +202,7 @@
               "exiftool"
               "eza"
               "fd"
+              "ffmpeg"
               "flock"
               "foremost"
               "fswatch"
@@ -206,10 +210,12 @@
               "fzf-tab"
               "gh"
               "ghq"
+              "gifsicle"
               "git"
               "git-delta"
               "git-filter-repo"
               "gitleaks"
+              "glab"
               "glow"
               "go"
               "golangci-lint"
@@ -246,8 +252,12 @@
               "lazygit"
               "lefthook"
               "lima"
+              "lychee"
               "mas"
+              "maven"
+              "mcp-publisher"
               "mise"
+              "mkp224o"
               "mysql"
               "nginx"
               "node"
@@ -256,22 +266,27 @@
               "opa"
               "openblas"
               "openjdk@17"
+              "openjdk@21"
               "opentofu"
               "operator-sdk"
               "osv-scanner"
+              "php"
               "pillow"
               "plantuml"
               "pngcheck"
               "pngquant"
+              "podman"
               "podman-compose"
               "poppler"
               "procs"
               "prometheus"
+              "protobuf"
               "protoc-gen-go"
               "protoc-gen-go-grpc"
               "python@3.11"
               "qemu"
               "ripgrep"
+              "ruby"
               "rustup"
               "sd"
               "shellcheck"
@@ -285,6 +300,7 @@
               "tokei"
               "tor"
               "traefik"
+              "tree"
               "unar"
               "unzip"
               "uv"
@@ -314,16 +330,19 @@
               # tags from source instead (checked 2026-10-05).
               "anomalyco/tap/opencode"
               "charmbracelet/tap/crush"
+              "hashicorp/tap/terraform"
               "kanywst/tap/mcp-opa-authz"
               "kanywst/tap/wtfi2"
               "kanywst/tap/wtfi3"
               "ory/tap/cli"
               "oven-sh/bun/bun"
+              "tursodatabase/tap/turso"
             ];
             casks = [
               # No "claude-code": Claude Code comes from its native installer
               # (~/.local/bin/claude, self-updating). The cask shipped alongside
               # it lagged behind and lost the PATH race anyway.
+              "blender"
               "codex"
               "copilot-cli"
               "font-hack-nerd-font"
@@ -332,8 +351,11 @@
               "multipass"
               # third-party taps. All own tools; the ones above y509 were installed
               # and trusted by hand but never declared, so a fresh Mac lost them.
+              "kanywst/tap/agentroi"
               "kanywst/tap/kwangmyong"
+              "kanywst/tap/onyou"
               "kanywst/tap/prpr"
+              "kanywst/tap/respell"
               "kanywst/tap/y509"
             ];
             # App Store apps (needs `mas`, declared above). Declared in the `let`
