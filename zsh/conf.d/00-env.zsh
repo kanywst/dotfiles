@@ -34,6 +34,12 @@ export HOMEBREW_NO_ANALYTICS=1
 export HOMEBREW_NO_AUTO_UPDATE=1
 export HOMEBREW_NO_ENV_HINTS=1
 
+# npm: skip versions published in the last 3 days, the window in which most
+# hijacked releases get pulled. An env var because ~/.npmrc holds the auth token
+# and stays untracked. Bun's setting is in bun/.config/.bunfig.toml. uv has one
+# too (exclude-newer), but it writes itself into every project's uv.lock.
+export npm_config_min_release_age=3
+
 # Auto-dedupe PATH
 typeset -U path PATH
 

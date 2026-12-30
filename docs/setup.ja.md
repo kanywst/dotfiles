@@ -49,7 +49,7 @@ brew install starship zoxide eza bat fd ripgrep git-delta btop atuin xh \
 brew install mise uv bun
 
 # Completion + hooks + security + lint
-brew install carapace lefthook gitleaks shellcheck actionlint
+brew install carapace lefthook gitleaks shellcheck actionlint zizmor
 
 # LLM CLI
 brew install --cask codex
@@ -84,21 +84,27 @@ mise run bootstrap   # または: bootstrap
 
 更新は `bump` で行う。VS Code 拡張だけは対象外。
 
+npm と bun は、公開から 3 日以内の版を入れない (`zsh/conf.d/00-env.zsh` の `npm_config_min_release_age` と `bun/.config/.bunfig.toml`)。すぐ新しい版が要るときは、npm ならコマンドの前に `npm_config_min_release_age=0` を付け、bun なら `--minimum-release-age 0` を渡す。
+
+## Git
+
+共通の設定は `git/.config/git/config` に置く。identity、credential helper、マシンごとの設定は `~/.gitconfig` に書く (こちらが優先される)。`~/.gitconfig` がなければ `install.sh` が空のファイルを作る。これがないと `git config --global` がこの公開リポジトリのファイルに書き込む。
+
 ## Repo タスクとフック
 
 ```bash
 mise tasks ls           # repo レベルの mise タスク一覧
-mise run lint           # zsh -n + shellcheck + markdownlint + actionlint
+mise run lint           # zsh -n + shellcheck + markdownlint + actionlint + zizmor
 mise run install        # ./install.sh
 mise run darwin-switch  # darwin-rebuild switch
 mise run bootstrap      # brew 外の層を導入 (mise/rustup/krew/gh ext/VS Code ext)
 mise run vscode-export  # 新しく入れた VS Code 拡張を vscode/extensions.list に足す (消さない)
 mise run hooks          # lefthook install (.git/hooks/* を書く)
-mise run scan           # ツリー全体に gitleaks detect
+mise run scan           # ツリー全体に gitleaks git
 mise run test           # bump の回帰テスト (bash 5 と bash 3.2 の両方)
 ```
 
-`lefthook.yml` は pre-commit で zsh の構文チェック、shellcheck、markdownlint、gitleaks、kwangmyong、`tests/trust-coverage.sh` を、pre-push で actionlint、`nix flake check`、kwangmyong、`bump` のテストを走らせる。
+`lefthook.yml` は pre-commit で zsh の構文チェック、shellcheck、markdownlint、gitleaks、kwangmyong、`tests/trust-coverage.sh` を、pre-push で actionlint、zizmor、`nix flake check`、kwangmyong、`bump` のテストを走らせる。
 
 ## VS Code
 

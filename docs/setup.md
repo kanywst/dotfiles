@@ -49,7 +49,7 @@ brew install starship zoxide eza bat fd ripgrep git-delta btop atuin xh \
 brew install mise uv bun
 
 # Completion + hooks + security + lint
-brew install carapace lefthook gitleaks shellcheck actionlint
+brew install carapace lefthook gitleaks shellcheck actionlint zizmor
 
 # LLM CLI
 brew install --cask codex
@@ -84,21 +84,27 @@ mise run bootstrap   # or: bootstrap
 
 `bump` updates them later, except the VS Code extensions.
 
+npm and bun skip package versions published in the last 3 days (`npm_config_min_release_age` in `zsh/conf.d/00-env.zsh`, `bun/.config/.bunfig.toml`). To install a newer one on purpose, prefix the npm command with `npm_config_min_release_age=0`, or pass `--minimum-release-age 0` to bun.
+
+## Git
+
+`git/.config/git/config` holds the shared defaults. Identity, credential helpers and per-machine settings go in `~/.gitconfig`, which overrides it. `install.sh` creates an empty one if it is missing, so that `git config --global` does not write into this repository.
+
 ## Repo tasks and hooks
 
 ```bash
 mise tasks ls           # list repo-level mise tasks
-mise run lint           # zsh -n + shellcheck + markdownlint + actionlint
+mise run lint           # zsh -n + shellcheck + markdownlint + actionlint + zizmor
 mise run install        # ./install.sh
 mise run darwin-switch  # darwin-rebuild switch
 mise run bootstrap      # install non-brew layers (mise/rustup/krew/gh ext/VS Code ext)
 mise run vscode-export  # add newly installed VS Code extensions to vscode/extensions.list (never removes)
 mise run hooks          # lefthook install (writes .git/hooks/*)
-mise run scan           # gitleaks detect on the full tree
+mise run scan           # gitleaks git on the full tree
 mise run test           # bump regression suite, under bash 5 and bash 3.2
 ```
 
-On pre-commit, `lefthook.yml` runs zsh syntax checks, shellcheck, markdownlint, gitleaks, kwangmyong and `tests/trust-coverage.sh`. On pre-push it runs actionlint, `nix flake check`, kwangmyong and the `bump` tests.
+On pre-commit, `lefthook.yml` runs zsh syntax checks, shellcheck, markdownlint, gitleaks, kwangmyong and `tests/trust-coverage.sh`. On pre-push it runs actionlint, zizmor, `nix flake check`, kwangmyong and the `bump` tests.
 
 ## VS Code
 
