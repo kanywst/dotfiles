@@ -171,4 +171,4 @@ if ((SURVIVED)); then
     printf '%suncovered behaviour:%s\n' "$red" "$off"
     printf '  - %s\n' "${SURVIVORS[@]}"
 fi
-((SURVIVED == 0))
+((SURVIVED == 0 && BROKEN == 0))

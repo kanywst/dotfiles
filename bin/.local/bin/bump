@@ -71,6 +71,8 @@ BUMP_SELF=$0
 # Generous on purpose: a real nixpkgs-unstable rebuild can legitimately run for
 # many minutes, so this must only fire on a genuine hang, never on slow work.
 BUMP_TIMEOUT="${BUMP_TIMEOUT:-1800}"
+[[ "$BUMP_TIMEOUT" =~ ^(0|[1-9][0-9]*)$ ]] || {
+    printf 'BUMP_TIMEOUT must be whole seconds, got: %s\n' "$BUMP_TIMEOUT" >&2; exit 2; }
 
 LOG_ROOT="${XDG_CACHE_HOME:-$HOME/.cache}/bump"
 # The pid is part of the name, not decoration: the timestamp has one-second
@@ -274,7 +276,7 @@ do_darwin() {
     else
         sudo -n env "PATH=$path" "USER=$who" "DARWIN_MAS=${DARWIN_MAS-}" \
             "DARWIN_SUDO_ASKPASS=$askpass" \
-            nix run github:LnL7/nix-darwin/master#darwin-rebuild -- switch --impure --flake ".#$who"
+            nix run github:nix-darwin/nix-darwin/master#darwin-rebuild -- switch --impure --flake ".#$who"
     fi
     rc=$?
     # The switch ends in `brew bundle`, so an untrusted tap fails it only after
@@ -551,13 +553,20 @@ do_npm() {
     # failure. This used to be `2>/dev/null` with the status dropped, which made
     # a broken npm indistinguishable from "nothing to do" and reported ✓.
     ((rc > 1)) && return "$rc"
+    ((rc == 1)) && [[ -z "$out" ]] && return 1
     local -a specs=()
     local name
     # --parseable is path:name@wanted:name@current:name@latest — field 4 carries
     # the name, and `@[^@]*$` strips only the version, leaving @scope/name whole.
     while IFS= read -r name; do
         [[ -n "$name" ]] && specs+=("${name}@latest")
-    done < <(printf '%s\n' "$out" | awk -F: 'NF > 1 {print $4}' | sed 's/@[^@]*$//')
+    # npm lists anything that differs from latest, so a copy that is ahead of it
+    # (a prerelease, or one inside min-release-age) is dropped here, not downgraded.
+    done < <(printf '%s\n' "$out" | awk -F: '
+        function v(s) { sub(/.*@/, "", s); sub(/[-+].*/, "", s); return s }
+        NF > 1 { split(v($3), c, "."); split(v($4), l, ".")
+            for (i = 1; i <= 3; i++) { if (l[i]+0 < c[i]+0) next; if (l[i]+0 > c[i]+0) break }
+            print $4 }' | sed 's/@[^@]*$//')
     ((${#specs[@]} == 0)) && { echo "nothing outdated"; return 0; }
     npm install -g "${specs[@]}"
 }
@@ -746,7 +755,10 @@ build_runner() {
     # instead of leaning on pipefail.
     # stdin is /dev/null: nothing here may prompt. Behind a spinner a prompt is
     # invisible and only the watchdog ends it, 30 minutes later.
-    local guard="trap ':' TERM; "
+    local guard="trap ':' TERM; " bounded=false
+    ((BUMP_TIMEOUT > 0)) && [[ -n "$TIMEOUT_BIN" ]] && bounded=true
+    # $PPID is timeout, which passes a TERM on to its whole process group.
+    $bounded && guard+="echo \$PPID >\"\$BUMP_LOG.pid\"; trap 'rm -f \"\$BUMP_LOG.pid\"' EXIT; "
     if $VERBOSE; then
         inner="${guard}set -uo pipefail; exec </dev/null > >(tee \"\$BUMP_LOG\") 2>&1; $fn"
     else
@@ -920,7 +932,8 @@ run_serial() { # idx name emoji label spin
         tty_unmute
     else
         printf '%s▸ %s %s %s…%s\n' "$C" "$(tag "$idx")" "$emoji" "$label" "$X"
-        BUMP_LOG="$log" "${RUNNER[@]}"; rc=$?
+        # Not in the foreground: bash runs a trap only once that command ends.
+        BUMP_LOG="$log" "${RUNNER[@]}" & wait $!; rc=$?
     fi
     say_result "$idx" "$emoji" "$label" "$rc" $((SECONDS - t0)) "$log"
 }
@@ -954,7 +967,7 @@ run_parallel() { # idx... passed as parallel arrays via globals below
     printf '%s▸ %d in parallel: %s%s\n' "$C" "${#p_name[@]}" "$(join_with ', ' "${p_label[@]}")" "$X"
 
     local name log t_phase=$SECONDS
-    local -a pids=()
+    pids=()   # global: on_signal kills these
     for i in "${!p_name[@]}"; do
         name="${p_name[$i]}"; log="$LOG_DIR/$name.log"
         rm -f "$LOG_DIR/$name.rc" "$LOG_DIR/$name.rc.part"   # never poll a stale one
@@ -1406,7 +1419,19 @@ fi
 # hang). Record the failure and let the sudo:yes steps skip cleanly while the
 # rest still run. Steps that don't need root never trigger the prompt at all.
 MAIN_PID=$$
-trap tty_unmute EXIT
+trap 'cleanup_sudo; tty_unmute' EXIT
+declare -a pids=()
+on_signal() {
+    trap '' INT TERM
+    local f p
+    # The waiting subshells first, or a chained step starts as its dependency dies.
+    ((${#pids[@]})) && kill "${pids[@]}" 2>/dev/null
+    for f in "$LOG_DIR"/*.pid; do
+        [[ -f "$f" ]] && read -r p <"$f" && kill "$p" 2>/dev/null
+    done
+    exit 130
+}
+trap on_signal INT TERM
 cleanup_sudo() { [[ -n "${SUDO_KEEPALIVE_PID:-}" ]] && kill "$SUDO_KEEPALIVE_PID" 2>/dev/null; }
 SUDO_KEEPALIVE_PID=
 if $SUDO_NEEDED && ! $DRY_RUN; then
@@ -1463,8 +1488,6 @@ if $SUDO_NEEDED && ! $DRY_RUN && [[ "$SUDO_OK" == true ]]; then
         done
     ) &
     SUDO_KEEPALIVE_PID=$!
-    trap 'cleanup_sudo; tty_unmute' EXIT
-    trap 'cleanup_sudo; tty_unmute; exit 130' INT TERM
 fi
 
 if $DRY_RUN; then
@@ -1504,4 +1527,5 @@ prune_logs
 # guard against a future gum learning to probe from somewhere else. Whatever it
 # discards is type-ahead typed at an unattended updater, which is no loss.
 drain_tty
-((${#FAILED[@]} == 0))
+((${#FAILED[@]} == 0)) || exit 1
+[[ -z "$ONLY" ]] || ((${#SKIPPED[@]} == 0))   # asked for by name and not run

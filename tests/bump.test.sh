@@ -132,7 +132,7 @@ run() {
         RUSTUP_HOME="$TMP/rustup" \
         DOTFILES_DIR="$TMP/dotfiles" \
         BUMP_TIMEOUT=5 \
-        "${env_extra[@]}" \
+        ${env_extra[@]+"${env_extra[@]}"} \
         "$SHELL_UNDER_TEST" "$BUMP" "$@" </dev/null 2>&1 \
         | sed $'s/\033\\[[0-9;?]*[a-zA-Z]//g')
     RC=${PIPESTATUS[0]}
@@ -541,6 +541,69 @@ stub npm 'case "$1" in outdated) echo "npm is broken" >&2; exit 2;; *) ;; esac'
 run -- --only npm
 assert_eq "a broken npm fails the step instead of reporting success" "$RC" "1"
 assert_contains "a broken npm's stderr reaches the reader" "$OUT" "npm is broken"
+
+# Real npm exits 1, not 2, when the registry is unreachable, and prints nothing
+# on stdout. That is the same status as "something is outdated".
+reset_stubs
+# shellcheck disable=SC2016
+stub npm 'case "$1" in outdated) echo "npm error code ECONNREFUSED" >&2; exit 1;; *) ;; esac'
+run -- --only npm
+assert_eq "an unreachable registry fails the npm step" "$RC" "1"
+
+# npm lists whatever differs from latest, including copies that are ahead of it.
+reset_stubs
+rm -rf "$TMP/cache/bump"
+# shellcheck disable=SC2016
+stub npm 'case "$1" in
+outdated) printf "%s\n" "/p/a:ahead@1.0.4:ahead@1.0.5:ahead@1.0.4" "/p/b:beta@1.9.0:beta@2.0.0-beta.1:beta@1.9.0" "/p/c:old@1.10.0:old@1.9.0:old@1.10.0"; exit 1;;
+*) echo "INSTALL $*";;
+esac'
+run -- --only npm
+NPMLOG=$(cat "$TMP"/cache/bump/*/npm.log 2>/dev/null)
+assert_contains "npm still upgrades 1.9.0 to 1.10.0" "$NPMLOG" "INSTALL install -g old@latest"
+assert_missing "npm does not downgrade a copy that is ahead of latest" "$NPMLOG" "ahead@latest"
+assert_missing "npm does not downgrade a prerelease" "$NPMLOG" "beta@latest"
+
+reset_stubs
+run BUMP_TIMEOUT=30m -- --only npm
+assert_eq "a BUMP_TIMEOUT that is not whole seconds is refused" "$RC" "2"
+
+reset_stubs
+rm -f "$STUB/npm"
+run -- --only npm
+assert_eq "--only fails when the step it names was skipped" "$RC" "1"
+
+# Ctrl-C has to stop the running step and everything after it. `timeout` puts each
+# step in its own process group, so the signal reaches bump alone.
+if $HAVE_TIMEOUT && [[ -n "$PY3" ]]; then
+    cat >"$TMP/intr.py" <<'INTR'
+import os, signal, subprocess, sys, time
+env = {k: v for k, v in (a.split("=", 1) for a in sys.argv[3:])}
+t0 = time.time()
+p = subprocess.Popen([sys.argv[1], sys.argv[2], "--only", "mise,npm"], env=env, start_new_session=True,
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))
+while not os.path.exists(env["HOME"] + "/step-started") and time.time() - t0 < 10:
+    time.sleep(0.05)
+os.killpg(p.pid, signal.SIGINT)
+print(p.wait(timeout=20))
+INTR
+    reset_stubs
+    rm -f "$TMP"/step-* "$TMP/npm-ran"
+    # shellcheck disable=SC2016  # $HOME is the stub's own
+    stub mise 'case "$*" in *upgrade*|*install*) touch "$HOME/step-started"; sleep 3; touch "$HOME/step-finished";; esac'
+    # shellcheck disable=SC2016
+    stub npm 'touch "$HOME/npm-ran"'
+    _rc=$("$PY3" "$TMP/intr.py" "$(command -v "$SHELL_UNDER_TEST")" "$BUMP" PATH="$STUB:$SYSBIN" HOME="$TMP" \
+        TERM=dumb XDG_CACHE_HOME="$TMP/cache" XDG_DATA_HOME="$TMP/data" RUSTUP_HOME="$TMP/rustup" \
+        DOTFILES_DIR="$TMP/dotfiles" BUMP_TIMEOUT=10 2>&1 | tail -1)
+    sleep 3.5
+    assert_eq "Ctrl-C exits 130" "$_rc" "130"
+    if [[ -e "$TMP/step-started" && ! -e "$TMP/step-finished" ]]; then ok "Ctrl-C stops the running step"
+    else bad "Ctrl-C stops the running step" "$(ls "$TMP"/step-* 2>&1)"; fi
+    if [[ ! -e "$TMP/npm-ran" ]]; then ok "Ctrl-C starts no chained step"; else bad "Ctrl-C starts no chained step"; fi
+    rm -f "$TMP"/step-* "$TMP/npm-ran"
+fi
 
 # The steps must not follow the caller's cwd. mise puts a per-directory node
 # straight onto PATH, so `bump` from inside a mise project upgraded that node's
@@ -1370,11 +1433,12 @@ os.waitpid(pid, 0)
 sys.stdout.write(out.decode(errors="replace"))
 LAGGY
         reset_stubs
+        _lag=$(STUB_PATH="$STUB:$TMP/fakegum:$SYSBIN" \
+            python3 "$TMP/laggy.py" "$TMP/gumrun.sh" 2>/dev/null | tr -d '\r')
         # shellcheck disable=SC2016  # `$y` is literal here: it is what grep looks for.
-        _echoed=$(STUB_PATH="$STUB:$TMP/fakegum:$SYSBIN" \
-            python3 "$TMP/laggy.py" "$TMP/gumrun.sh" 2>/dev/null \
-            | tr -d '\r' | grep -c '\[?202[67];2\$y')
-        if [[ "${_echoed:-x}" == 0 ]]; then
+        _echoed=$(grep -c '\[?202[67];2\$y' <<<"$_lag")
+        # The spinner marker too: no output at all also echoes nothing.
+        if [[ "${_echoed:-x}" == 0 && "$_lag" == *$'\e[?2004h'* ]]; then
             ok "a slow terminal's replies are not echoed into the output"
         else
             bad "a slow terminal's replies are echoed into the output" \
