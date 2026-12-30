@@ -325,10 +325,9 @@
               "zsh-syntax-highlighting"
               "zstd"
               # third-party taps (tap declared above)
-              # Stay on the tap: it ships upstream's published release binaries
-              # (v1.18.x). homebrew/core's `opencode` builds the unreleased v2.0.x
-              # tags from source instead (checked 2026-10-05).
-              "anomalyco/tap/opencode"
+              # The formula upstream recommends. The tap's `opencode` is still v1
+              # (critical fixes only), and homebrew/core lags behind v2.
+              "anomalyco/tap/opencode-v2"
               "charmbracelet/tap/crush"
               "hashicorp/tap/terraform"
               "kanywst/tap/mcp-opa-authz"
