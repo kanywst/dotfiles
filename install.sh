@@ -12,7 +12,7 @@
 set -euo pipefail
 
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-STOW_PACKAGES=(zsh git starship atuin ghostty jj karabiner bin homebrew vscode)
+STOW_PACKAGES=(zsh git starship atuin ghostty jj karabiner bin homebrew vscode bun tmux herdr)
 
 # Homebrew resolves its trust store to "$XDG_CONFIG_HOME/homebrew/trust.json",
 # but the nix-darwin activation runs `brew bundle` under
@@ -137,12 +137,20 @@ unlink_brew_trust_store() {
     ok "Unlinked $BREW_TRUST_ALIAS"
 }
 
+# `git config --global` writes to ~/.config/git/config when ~/.gitconfig does not
+# exist, and that is a symlink into this public repo. Give it somewhere else to put
+# the identity and credential helpers before the link appears.
+ensure_gitconfig() {
+    [[ -e "$HOME/.gitconfig" || -L "$HOME/.gitconfig" ]] || : >"$HOME/.gitconfig"
+}
+
 action="${1:-link}"
 stow_flags=(--target="$HOME" --dir="$DOTFILES_DIR" --no-folding -v)
 
 case "$action" in
     link)
         require_stow
+        ensure_gitconfig
         for pkg in "${STOW_PACKAGES[@]}"; do
             adopt_conflicts "$pkg"
         done
@@ -152,6 +160,7 @@ case "$action" in
         ;;
     --restow|restow)
         require_stow
+        ensure_gitconfig
         stow "${stow_flags[@]}" --restow "${STOW_PACKAGES[@]}"
         ok "Restowed: ${STOW_PACKAGES[*]}"
         link_brew_trust_store

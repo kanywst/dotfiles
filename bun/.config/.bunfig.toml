@@ -1,0 +1,5 @@
+# Skip versions published in the last 3 days, the window in which most hijacked
+# releases get pulled. Bun reads this file, not ~/.bunfig.toml, because
+# 00-env.zsh sets XDG_CONFIG_HOME. One-off override: bun add --minimum-release-age 0
+[install]
+minimumReleaseAge = 259200
