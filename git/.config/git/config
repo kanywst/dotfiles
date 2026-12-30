@@ -3,9 +3,10 @@
 # per-machine settings belong in ~/.gitconfig, never here: this repo is public.
 [core]
 	excludesFile = ~/.gitignore_global
-	pager = delta
+	# On a new Mac this is linked before Homebrew has installed delta.
+	pager = "if command -v delta >/dev/null; then delta; else less; fi"
 [interactive]
-	diffFilter = delta --color-only
+	diffFilter = "if command -v delta >/dev/null; then delta --color-only; else cat; fi"
 [delta]
 	navigate = true
 	dark = true
