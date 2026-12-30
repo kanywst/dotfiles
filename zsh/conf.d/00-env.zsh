@@ -15,9 +15,10 @@ export LC_ALL="en_US.UTF-8"
 export CLICOLOR=1
 export TERM="${TERM:-xterm-256color}"
 
-# Cache `brew --prefix` (skip the 50-100ms spawn on every shell start)
-if [[ -z "$BREW_PREFIX" ]] && command -v brew &>/dev/null; then
-    export BREW_PREFIX="$(brew --prefix)"
+# A login shell already has HOMEBREW_PREFIX from `brew shellenv`; otherwise derive
+# it from where brew sits. Neither spawns `brew --prefix`.
+if [[ -z "$BREW_PREFIX" ]]; then
+    export BREW_PREFIX="${HOMEBREW_PREFIX:-${commands[brew]:+${commands[brew]:h:h}}}"
 fi
 # A non-login shell may not have brew on PATH yet; without a prefix the whole
 # 80-plugins stack no-ops. Fall back to the standard Apple-Silicon prefix, and

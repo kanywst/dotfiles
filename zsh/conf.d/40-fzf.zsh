@@ -11,8 +11,7 @@ export FZF_DEFAULT_OPTS='
   --bind "ctrl-d:half-page-down,ctrl-u:half-page-up"
 '
 export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
-export FZF_CTRL_T_OPTS="$FZF_DEFAULT_OPTS"
-export FZF_ALT_C_COMMAND='fd --type d --hidden --follow --exclude .git'
+export FZF_ALT_C_COMMAND='fd --type d --strip-cwd-prefix --hidden --follow --exclude .git'
 export FZF_ALT_C_OPTS='--preview "eza --tree --color=always --level=2 {}"'
 
 # fzf shell integration. Modern fzf (>= 0.48) ships everything via `fzf --zsh`;
