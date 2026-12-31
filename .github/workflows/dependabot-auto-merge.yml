@@ -2,7 +2,7 @@ name: Dependabot auto-merge
 
 # Merges every Dependabot update, majors and GitHub Actions included, once the
 # workflows on the pull request have passed.
-on:
+on: # zizmor: ignore[dangerous-triggers] nothing from the pull request is checked out or run
   workflow_run:
     # Every workflow that runs on pull requests. The last one to finish merges.
     workflows:
