@@ -352,7 +352,7 @@
               # and trusted by hand but never declared, so a fresh Mac lost them.
               "kanywst/tap/agentroi"
               "kanywst/tap/kwangmyong"
-              "kanywst/tap/onyou"
+              "kanywst/tap/specstatus"
               "kanywst/tap/prpr"
               "kanywst/tap/respell"
               "kanywst/tap/y509"
