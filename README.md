@@ -1,12 +1,14 @@
+<img src="assets/logo.png" alt="A leopard with one red spot on its forehead" width="150" align="right">
+
 # kanywst / dotfiles
 
 **English** | [日本語](README.ja.md)
 
-![kanywst / dotfiles - synthwave macOS, 2026](assets/logo.png)
-
 [![lint](https://github.com/kanywst/dotfiles/actions/workflows/lint.yml/badge.svg)](https://github.com/kanywst/dotfiles/actions/workflows/lint.yml)
 
 My macOS environment: zsh, Homebrew packages, macOS settings and app configs, linked into `$HOME` with GNU stow. I publish it as it is. There is no support, and it can change or break without notice. Take what you like under MIT.
+
+![kanywst / dotfiles - synthwave macOS, 2026](assets/banner.png)
 
 ## Install
 

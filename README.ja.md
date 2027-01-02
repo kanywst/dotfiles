@@ -1,12 +1,14 @@
+<img src="assets/logo.png" alt="額の斑点が 1 つだけ赤いヒョウ" width="150" align="right">
+
 # kanywst / dotfiles
 
 [English](README.md) | **日本語**
 
-![kanywst / dotfiles - synthwave macOS, 2026](assets/logo.png)
-
 [![lint](https://github.com/kanywst/dotfiles/actions/workflows/lint.yml/badge.svg)](https://github.com/kanywst/dotfiles/actions/workflows/lint.yml)
 
 自分の macOS 環境。zsh、Homebrew のパッケージ、macOS の設定、アプリの設定を GNU stow で `$HOME` に link する。そのまま公開しているだけで、サポートはない。予告なく変わるし、壊れることもある。MIT の範囲で好きに持っていってよい。
+
+![kanywst / dotfiles - synthwave macOS, 2026](assets/banner.png)
 
 ## インストール
 
